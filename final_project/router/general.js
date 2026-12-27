@@ -39,49 +39,114 @@ public_users.post("/register", (req, res) => {
 });
 
 // Get the book list available in the shop
-public_users.get('/', function (req, res) {
-    if (!books) return res.status(404).json({ message: "No books available yet" })
-  
-    res.status(200).send(JSON.stringify(books, null, 4))
-  });
+public_users.get("/", async function (req, res) {
+  try {
+    // Simulate async operation
+    const getBooks = () => {
+      return new Promise((resolve, reject) => {
+        setTimeout(() => {
+          resolve(books);
+        }, 1000);
+      });
+    };
+
+    const allBooks = await getBooks();
+    return res.status(200).json(allBooks);
+  } catch (error) {
+    return res.status(500).json({ message: "Error fetching books" });
+  }
+});
 
 // Get book details based on ISBN
-public_users.get('/isbn/:isbn', function (req, res) {
-    const isbn = req.params.isbn;
-    const book = books[isbn];
-  
-    if (!book) {
-      return res.status(404).json({ message: "Book not found for the given ISBN" });
-    }
-  
-    return res.status(200).send(JSON.stringify({ isbn, ...book }, null, 4));
-  });
-  
-// Get book details based on author
-public_users.get('/author/:author', function (req, res) {
-  const author = req.params.author;
-  const result = Object.entries(books)
-    .filter(([isbn, book]) => book.author === author)
-    .map(([isbn, book]) => ({ isbn, ...book }));
+public_users.get("/isbn/:isbn", function (req, res) {
+  const isbn = req.params.isbn;
 
-  if (result.length === 0) {
-    return res.status(404).json({ message: "No books found for the given author" });
+  const getBookByISBN = (isbn) => {
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        if (books[isbn]) {
+          resolve(books[isbn]);
+        } else {
+          reject(new Error("Book not found"));
+        }
+      }, 1000);
+    });
+  };
+
+  getBookByISBN(isbn)
+    .then((book) => {
+      return res.status(200).json(book);
+    })
+    .catch((error) => {
+      return res.status(404).json({ message: error.message });
+    });
+});
+
+// Get book details based on author
+public_users.get("/author/:author", async function (req, res) {
+  const author = req.params.author;
+
+  try {
+    const getBooksByAuthor = () => {
+      return new Promise((resolve, reject) => {
+        setTimeout(() => {
+          const booksByAuthor = [];
+          const bookKeys = Object.keys(books);
+
+          bookKeys.forEach((key) => {
+            if (books[key].author === author) {
+              booksByAuthor.push(books[key]);
+            }
+          });
+
+          if (booksByAuthor.length > 0) {
+            resolve(booksByAuthor);
+          } else {
+            reject(new Error("No books found by this author"));
+          }
+        }, 1000);
+      });
+    };
+
+    const booksByAuthor = await getBooksByAuthor();
+    return res.status(200).json(booksByAuthor);
+  } catch (error) {
+    return res.status(404).json({ message: error.message });
   }
-  return res.status(200).send(JSON.stringify(result, null, 4));
 });
 
 // Get all books based on title
-public_users.get('/title/:title', function (req, res) {
-    const title = req.params.title;
-    const result = Object.entries(books)
-      .filter(([isbn, book]) => book.title === title)
-      .map(([isbn, book]) => ({ isbn, ...book }));
-  
-    if (result.length === 0) {
-      return res.status(404).json({ message: "No books found for the given title" });
-    }
-    return res.status(200).send(JSON.stringify(result, null, 4));
-  });
+public_users.get("/title/:title", async function (req, res) {
+  const title = req.params.title;
+
+  try {
+    const getBooksByTitle = () => {
+      return new Promise((resolve, reject) => {
+        setTimeout(() => {
+          const booksByTitle = [];
+          const bookKeys = Object.keys(books);
+
+          bookKeys.forEach((key) => {
+            if (books[key].title === title) {
+              booksByTitle.push(books[key]);
+            }
+          });
+
+          if (booksByTitle.length > 0) {
+            resolve(booksByTitle);
+          } else {
+            reject(new Error("No books found with this title"));
+          }
+        }, 1000);
+      });
+    };
+
+    const booksByTitle = await getBooksByTitle();
+    return res.status(200).json(booksByTitle);
+  } catch (error) {
+    return res.status(404).json({ message: error.message });
+  }
+});
 
   let bookisbns = Object.keys(books);
   
